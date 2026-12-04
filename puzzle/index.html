@@ -6,7 +6,6 @@
 
   <title>One Last Thing</title>
 
-  <!-- Keep this page out of search engines -->
   <meta name="robots" content="noindex, nofollow">
 
   <link rel="icon" type="image/png" href="../favicon.png">
@@ -17,9 +16,9 @@
       --text: #111111;
       --muted: #666666;
       --border: #1d1d1d;
-      --light-border: #dddddd;
       --found: #111111;
       --found-text: #ffffff;
+      --selecting: #e5e5e5;
     }
 
     * {
@@ -38,7 +37,7 @@
       color: var(--text);
 
       font-family:
-        Helvetica Neue,
+        "Helvetica Neue",
         Helvetica,
         Arial,
         sans-serif;
@@ -119,6 +118,7 @@
       border-left: 1.5px solid var(--border);
 
       user-select: none;
+      -webkit-user-select: none;
       touch-action: none;
     }
 
@@ -141,12 +141,11 @@
 
       transition:
         background-color 120ms ease,
-        color 120ms ease,
-        transform 120ms ease;
+        color 120ms ease;
     }
 
     .letter.selecting {
-      background: #e8e8e8;
+      background: var(--selecting);
     }
 
     .letter.found {
@@ -182,9 +181,7 @@
       font-size: 1.2rem;
       font-weight: 700;
 
-      transition:
-        opacity 180ms ease,
-        text-decoration-color 180ms ease;
+      transition: opacity 180ms ease;
     }
 
     .word-list li.found {
@@ -199,6 +196,40 @@
       color: var(--muted);
 
       font-size: 0.9rem;
+    }
+
+    .hint {
+      margin-top: 24px;
+
+      color: var(--muted);
+
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .reset-button {
+      margin-top: 22px;
+      padding: 14px 18px;
+
+      border: 1.5px solid var(--border);
+
+      background: #ffffff;
+      color: var(--text);
+
+      font: inherit;
+      font-weight: 700;
+
+      cursor: pointer;
+
+      transition:
+        background-color 180ms ease,
+        color 180ms ease;
+    }
+
+    .reset-button:hover,
+    .reset-button:focus-visible {
+      background: var(--text);
+      color: var(--background);
     }
 
     .reveal {
@@ -234,38 +265,6 @@
       line-height: 0.95;
       letter-spacing: -0.055em;
       text-transform: uppercase;
-    }
-
-    .hint {
-      margin-top: 32px;
-
-      color: var(--muted);
-
-      font-size: 0.95rem;
-    }
-
-    .reset-button {
-      margin-top: 28px;
-      padding: 14px 18px;
-
-      border: 1.5px solid var(--border);
-
-      background: #ffffff;
-      color: var(--text);
-
-      font: inherit;
-      font-weight: 700;
-
-      cursor: pointer;
-
-      transition:
-        background-color 180ms ease,
-        color 180ms ease;
-    }
-
-    .reset-button:hover {
-      background: var(--text);
-      color: var(--background);
     }
 
     @media (max-width: 760px) {
@@ -331,6 +330,7 @@
     <section class="game">
 
       <div class="grid-wrap">
+
         <div
           class="word-grid"
           id="wordGrid"
@@ -338,15 +338,21 @@
         ></div>
 
         <p class="hint">
-          Click and drag from the first letter of a word to the last.
+          Click or touch the first letter, then drag to the last letter.
         </p>
 
-        <button class="reset-button" id="resetButton" type="button">
+        <button
+          class="reset-button"
+          id="resetButton"
+          type="button"
+        >
           Reset puzzle
         </button>
+
       </div>
 
       <aside class="word-list">
+
         <h2>Find these</h2>
 
         <ul id="wordList">
@@ -360,16 +366,21 @@
         <p class="progress" id="progress">
           0 of 5 found
         </p>
+
       </aside>
 
     </section>
 
     <section class="reveal" id="reveal">
-      <p class="reveal-label">The unused letters say</p>
+
+      <p class="reveal-label">
+        The unused letters say
+      </p>
 
       <p class="reveal-message">
         Looks can be this evening, my boys.
       </p>
+
     </section>
 
   </main>
@@ -416,9 +427,10 @@
           cell.dataset.row = rowIndex;
           cell.dataset.col = colIndex;
 
-          cell.addEventListener("pointerdown", startSelection);
-          cell.addEventListener("pointerenter", continueSelection);
-          cell.addEventListener("pointerup", endSelection);
+          cell.addEventListener(
+            "pointerdown",
+            startSelection
+          );
 
           grid.appendChild(cell);
         });
@@ -432,23 +444,37 @@
       startCell = event.currentTarget;
 
       clearCurrentSelection();
-      selectTo(event.currentTarget);
-
-      startCell.setPointerCapture?.(event.pointerId);
+      selectTo(startCell);
     }
 
-    function continueSelection(event) {
+    function moveSelection(event) {
       if (!isSelecting || !startCell) {
         return;
       }
 
-      selectTo(event.currentTarget);
+      event.preventDefault();
+
+      const element = document.elementFromPoint(
+        event.clientX,
+        event.clientY
+      );
+
+      const cell = element?.closest(".letter");
+
+      if (
+        cell &&
+        grid.contains(cell)
+      ) {
+        selectTo(cell);
+      }
     }
 
-    function endSelection() {
+    function endSelection(event) {
       if (!isSelecting) {
         return;
       }
+
+      event?.preventDefault();
 
       isSelecting = false;
 
@@ -458,26 +484,32 @@
       clearCurrentSelection();
     }
 
-    document.addEventListener("pointerup", () => {
-      if (isSelecting) {
-        endSelection();
-      }
-    });
-
     function selectTo(endCell) {
       clearCurrentSelection();
 
-      const startRow = Number(startCell.dataset.row);
-      const startCol = Number(startCell.dataset.col);
+      const startRow =
+        Number(startCell.dataset.row);
 
-      const endRow = Number(endCell.dataset.row);
-      const endCol = Number(endCell.dataset.col);
+      const startCol =
+        Number(startCell.dataset.col);
 
-      const rowDiff = endRow - startRow;
-      const colDiff = endCol - startCol;
+      const endRow =
+        Number(endCell.dataset.row);
 
-      const absRow = Math.abs(rowDiff);
-      const absCol = Math.abs(colDiff);
+      const endCol =
+        Number(endCell.dataset.col);
+
+      const rowDiff =
+        endRow - startRow;
+
+      const colDiff =
+        endCol - startCol;
+
+      const absRow =
+        Math.abs(rowDiff);
+
+      const absCol =
+        Math.abs(colDiff);
 
       const validLine =
         rowDiff === 0 ||
@@ -489,23 +521,34 @@
       }
 
       const rowStep =
-        rowDiff === 0 ? 0 : rowDiff / absRow;
+        rowDiff === 0
+          ? 0
+          : rowDiff / absRow;
 
       const colStep =
-        colDiff === 0 ? 0 : colDiff / absCol;
+        colDiff === 0
+          ? 0
+          : colDiff / absCol;
 
-      const steps = Math.max(absRow, absCol);
+      const steps =
+        Math.max(absRow, absCol);
 
       for (let i = 0; i <= steps; i++) {
-        const row = startRow + rowStep * i;
-        const col = startCol + colStep * i;
+        const row =
+          startRow + rowStep * i;
 
-        const cell = getCell(row, col);
+        const col =
+          startCol + colStep * i;
+
+        const cell =
+          getCell(row, col);
 
         if (cell) {
           currentSelection.push(cell);
 
-          if (!cell.classList.contains("found")) {
+          if (
+            !cell.classList.contains("found")
+          ) {
             cell.classList.add("selecting");
           }
         }
@@ -525,14 +568,23 @@
     }
 
     function checkSelection() {
-      const selected = selectionText();
-      const reversed = selected.split("").reverse().join("");
+      const selected =
+        selectionText();
 
-      const word = words.find(
-        item =>
+      const reversed =
+        selected
+          .split("")
+          .reverse()
+          .join("");
+
+      const word =
+        words.find(item =>
           !foundWords.has(item) &&
-          (item === selected || item === reversed)
-      );
+          (
+            item === selected ||
+            item === reversed
+          )
+        );
 
       if (!word) {
         return;
@@ -545,9 +597,10 @@
         cell.classList.add("found");
       });
 
-      const listItem = document.querySelector(
-        `[data-word="${word}"]`
-      );
+      const listItem =
+        document.querySelector(
+          `[data-word="${word}"]`
+        );
 
       listItem?.classList.add("found");
 
@@ -566,7 +619,9 @@
       progress.textContent =
         `${foundWords.size} of ${words.length} found`;
 
-      if (foundWords.size === words.length) {
+      if (
+        foundWords.size === words.length
+      ) {
         reveal.classList.add("visible");
 
         setTimeout(() => {
@@ -580,6 +635,7 @@
 
     function resetPuzzle() {
       foundWords = new Set();
+
       isSelecting = false;
       startCell = null;
       currentSelection = [];
@@ -587,7 +643,10 @@
       document
         .querySelectorAll(".letter")
         .forEach(cell => {
-          cell.classList.remove("found", "selecting");
+          cell.classList.remove(
+            "found",
+            "selecting"
+          );
         });
 
       document
@@ -601,7 +660,26 @@
       updateProgress();
     }
 
-    resetButton.addEventListener("click", resetPuzzle);
+    document.addEventListener(
+      "pointermove",
+      moveSelection,
+      { passive: false }
+    );
+
+    document.addEventListener(
+      "pointerup",
+      endSelection
+    );
+
+    document.addEventListener(
+      "pointercancel",
+      endSelection
+    );
+
+    resetButton.addEventListener(
+      "click",
+      resetPuzzle
+    );
 
     buildGrid();
   </script>
